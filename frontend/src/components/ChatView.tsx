@@ -1,0 +1,236 @@
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
+import { sendChatMessage, type ChatMessage } from '../utils/api';
+import { getPlaceholder } from '../styles/theme';
+
+interface DisplayMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  isStreaming?: boolean;
+}
+
+export function ChatView() {
+  const { phase, colors, setPhase } = useTheme();
+  const [messages, setMessages] = useState<DisplayMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<ChatMessage[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, scrollToBottom]);
+
+  const handleSend = useCallback(async () => {
+    const text = input.trim();
+    if (!text || isLoading) return;
+
+    setInput('');
+    setIsLoading(true);
+
+    const userMsg: DisplayMessage = { role: 'user', content: text };
+    setMessages(prev => [...prev, userMsg]);
+    setMessages(prev => [...prev, { role: 'assistant', content: '', isStreaming: true }]);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    await sendChatMessage(
+      text,
+      historyRef.current,
+      phase,
+      {
+        onToken: (token, p) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last && last.role === 'assistant') {
+              updated[updated.length - 1] = {
+                ...last,
+                content: last.content + token,
+              };
+            }
+            return updated;
+          });
+          setPhase(p);
+        },
+        onDone: (p) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last && last.role === 'assistant') {
+              updated[updated.length - 1] = { ...last, isStreaming: false };
+              historyRef.current = [
+                ...historyRef.current,
+                { role: 'user', content: text },
+                { role: 'assistant', content: last.content },
+              ];
+            }
+            return updated;
+          });
+          setPhase(p);
+          setIsLoading(false);
+        },
+        onError: (err) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last && last.role === 'assistant') {
+              updated[updated.length - 1] = {
+                ...last,
+                content: `镜子正在等待连接… / The mirror is waiting to connect...\n(${err})`,
+                isStreaming: false,
+              };
+            }
+            return updated;
+          });
+          setIsLoading(false);
+        },
+      },
+      controller.signal,
+    );
+  }, [input, isLoading, phase, setPhase]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        maxWidth: '560px',
+        margin: '0 auto',
+        padding: '60px 20px 20px',
+      }}
+    >
+      {/* Header — only shown when no messages */}
+      {messages.length === 0 && (
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+          }}
+        >
+          <h1
+            style={{
+              fontSize: '24px',
+              fontWeight: 300,
+              letterSpacing: '4px',
+              color: colors.textColor,
+              transition: 'color 2s ease',
+            }}
+          >
+            SOCRATIC MIRROR
+          </h1>
+          <p
+            style={{
+              fontSize: '13px',
+              color: '#D97757',
+              opacity: 0.6,
+            }}
+          >
+            苏格拉底之镜
+          </p>
+        </div>
+      )}
+
+      {/* Messages */}
+      {messages.length > 0 && (
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            paddingBottom: '16px',
+          }}
+        >
+          {messages.map((msg, i) => (
+            <div
+              key={i}
+              style={{
+                alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                maxWidth: msg.role === 'user' ? '85%' : '90%',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                fontSize: '14px',
+                lineHeight: 1.65,
+                backgroundColor:
+                  msg.role === 'user' ? colors.userBubbleBg : colors.aiBubbleBg,
+                borderLeft:
+                  msg.role === 'assistant'
+                    ? `2px solid ${colors.aiBorderColor}`
+                    : 'none',
+                color: colors.textColor,
+                transition: 'background-color 2s ease, color 2s ease, border-color 2s ease',
+                whiteSpace: 'pre-wrap',
+              }}
+            >
+              {msg.content}
+              {msg.isStreaming && (
+                <span
+                  style={{
+                    display: 'inline-block',
+                    width: '6px',
+                    height: '16px',
+                    marginLeft: '2px',
+                    backgroundColor: '#D97757',
+                    opacity: 0.6,
+                    animation: 'blink 1s ease-in-out infinite',
+                    verticalAlign: 'text-bottom',
+                  }}
+                />
+              )}
+            </div>
+          ))}
+          <div ref={messagesEndRef} />
+        </div>
+      )}
+
+      {/* Input */}
+      <div style={{ paddingTop: '12px', borderTop: `1px solid ${colors.inputBorder}`, transition: 'border-color 2s ease' }}>
+        <input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={getPlaceholder(phase)}
+          disabled={isLoading}
+          style={{
+            width: '100%',
+            padding: '14px 18px',
+            borderRadius: '12px',
+            border: `1px solid ${colors.inputBorder}`,
+            backgroundColor: colors.inputBg,
+            color: colors.textColor,
+            fontSize: '14px',
+            outline: 'none',
+            transition: 'all 2s ease',
+          }}
+        />
+      </div>
+
+      <style>{`
+        @keyframes blink {
+          0%, 100% { opacity: 0.6; }
+          50% { opacity: 0; }
+        }
+      `}</style>
+    </div>
+  );
+}
