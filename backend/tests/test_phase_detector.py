@@ -52,12 +52,12 @@ def test_confirmation_words_boost():
 
 def test_short_response_late_game_boost():
     history = []
-    for i in range(8):
+    for i in range(6):
         history.append({"role": "user", "content": f"Longer thought about topic {i} and reflection"})
         history.append({"role": "assistant", "content": f"Question {i}?"})
     history.append({"role": "user", "content": "Yes."})
     result = detect_phase(history, 0.0)
-    assert result >= 0.4
+    assert result >= 0.5
 
 
 def test_monotonic_never_decreases():

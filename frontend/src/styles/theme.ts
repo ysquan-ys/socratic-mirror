@@ -30,13 +30,15 @@ const DEEP_BG = hexToRgb('#1A1410');
 const WARM_GRAY = hexToRgb('#EEEBE5');
 const CREAM = hexToRgb('#FAF6F1');
 
-const TEXT_LIGHT = hexToRgb('#B0A090');
+// Text: brighter in dark mode for better contrast
+const TEXT_LIGHT = hexToRgb('#D4C4B0');
 const TEXT_DARK = hexToRgb('#3D3029');
 
-const AI_BUBBLE_DARK = hexToRgb('#2A201C');
+// Bubbles: more contrast against dark background
+const AI_BUBBLE_DARK = hexToRgb('#352A24');
 const AI_BUBBLE_LIGHT = hexToRgb('#F5EDE8');
 
-const USER_BUBBLE_DARK = hexToRgb('#251C18');
+const USER_BUBBLE_DARK = hexToRgb('#302520');
 const USER_BUBBLE_LIGHT = hexToRgb('#F0EAE4');
 
 export interface ThemeColors {
@@ -83,7 +85,7 @@ export function interpolateTheme(phase: number): ThemeColors {
     userBubbleBg: rgbToHex(userBubble),
     inputBg,
     inputBorder,
-    placeholderColor: rgbToHex(lerpColor(hexToRgb('#6A5A4A'), hexToRgb('#B0A090'), t)),
+    placeholderColor: rgbToHex(lerpColor(hexToRgb('#8A7A6A'), hexToRgb('#B0A090'), t)),
     depthBarOpacity: 0.5 + 0.3 * t,
   };
 }

@@ -103,6 +103,15 @@ export function ChatView() {
     }
   };
 
+  const handleNewConversation = useCallback(() => {
+    setMessages([]);
+    setInput('');
+    historyRef.current = [];
+    // Note: phase does not reset — by design, it represents the deepest point reached
+    // A page refresh gives a truly fresh start
+    window.location.reload();
+  }, []);
+
   return (
     <div
       style={{
@@ -199,6 +208,51 @@ export function ChatView() {
               )}
             </div>
           ))}
+
+          {/* Arrival indicator — gentle signal that the journey is complete */}
+          {phase >= 0.9 && !isLoading && (
+            <div
+              style={{
+                textAlign: 'center',
+                padding: '24px 0 8px',
+                animation: 'fadeIn 2s ease',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: colors.placeholderColor,
+                  letterSpacing: '2px',
+                  marginBottom: '16px',
+                }}
+              >
+                ── 镜中之旅已至 · Journey Complete ──
+              </div>
+              <button
+                onClick={handleNewConversation}
+                style={{
+                  background: 'none',
+                  border: `1px solid ${colors.inputBorder}`,
+                  borderRadius: '20px',
+                  padding: '8px 20px',
+                  color: colors.placeholderColor,
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.color = '#D97757';
+                  e.currentTarget.style.borderColor = '#D97757';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.color = colors.placeholderColor;
+                  e.currentTarget.style.borderColor = colors.inputBorder;
+                }}
+              >
+                开始新的对话 / New Conversation
+              </button>
+            </div>
+          )}
           <div ref={messagesEndRef} />
         </div>
       )}
@@ -229,6 +283,10 @@ export function ChatView() {
         @keyframes blink {
           0%, 100% { opacity: 0.6; }
           50% { opacity: 0; }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
       `}</style>
     </div>
