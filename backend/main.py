@@ -3,7 +3,7 @@ import json
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from backend.config import MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY
 from backend.phase_detector import detect_phase
@@ -19,8 +19,8 @@ app.add_middleware(
 )
 
 
-def _get_client() -> OpenAI:
-    return OpenAI(base_url=MODEL_BASE_URL, api_key=MODEL_API_KEY)
+def _get_client(base_url: str | None = None) -> AsyncOpenAI:
+    return AsyncOpenAI(base_url=base_url or MODEL_BASE_URL, api_key=MODEL_API_KEY)
 
 
 @app.get("/api/health")
@@ -34,6 +34,11 @@ async def chat(request: Request):
     message: str = body.get("message", "")
     history: list[dict] = body.get("history", [])
     previous_phase: float = body.get("previous_phase", 0.0)
+    req_base_url: str | None = body.get("model_base_url")
+    req_model_name: str | None = body.get("model_name")
+
+    model_url = req_base_url or MODEL_BASE_URL
+    model_name = req_model_name or MODEL_NAME
 
     full_history = history + [{"role": "user", "content": message}]
     phase = detect_phase(full_history, previous_phase)
@@ -44,16 +49,16 @@ async def chat(request: Request):
         messages.append({"role": msg["role"], "content": msg["content"]})
 
     async def generate():
-        client = _get_client()
+        client = _get_client(model_url)
         try:
-            stream = client.chat.completions.create(
-                model=MODEL_NAME,
+            stream = await client.chat.completions.create(
+                model=model_name,
                 messages=messages,
                 stream=True,
                 temperature=0.7,
                 max_tokens=512,
             )
-            for chunk in stream:
+            async for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta.content:
                     token = chunk.choices[0].delta.content
                     data = json.dumps({"token": token, "phase": phase}, ensure_ascii=False)

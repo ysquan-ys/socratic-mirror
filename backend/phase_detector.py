@@ -3,7 +3,7 @@ def detect_phase(history: list[dict], previous_phase: float) -> float:
         return previous_phase
 
     user_turns = len([m for m in history if m["role"] == "user"])
-    base = min(user_turns / 10, 0.6)
+    base = min(user_turns / 16, 0.6)
 
     latest_user_msgs = [m for m in history if m["role"] == "user"]
     latest = latest_user_msgs[-1]["content"] if latest_user_msgs else ""

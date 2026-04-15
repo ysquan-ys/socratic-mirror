@@ -16,6 +16,9 @@ export async function sendChatMessage(
   callbacks: ChatSSECallbacks,
   signal?: AbortSignal,
 ): Promise<void> {
+  const modelUrl = localStorage.getItem('sm_model_url') || undefined;
+  const modelName = localStorage.getItem('sm_model_name') || undefined;
+
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -23,6 +26,8 @@ export async function sendChatMessage(
       message,
       history,
       previous_phase: previousPhase,
+      ...(modelUrl && { model_base_url: modelUrl }),
+      ...(modelName && { model_name: modelName }),
     }),
     signal,
   });
@@ -79,6 +84,6 @@ export async function checkHealth(): Promise<{ status: string; model: string } |
     if (!res.ok) return null;
     return await res.json();
   } catch {
-    return false as unknown as null;
+    return null;
   }
 }

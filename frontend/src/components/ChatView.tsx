@@ -17,6 +17,7 @@ export function ChatView() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<ChatMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  const streamContentRef = useRef('');
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -39,6 +40,7 @@ export function ChatView() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    streamContentRef.current = '';
 
     await sendChatMessage(
       text,
@@ -46,6 +48,7 @@ export function ChatView() {
       phase,
       {
         onToken: (token, p) => {
+          streamContentRef.current += token;
           setMessages(prev => {
             const updated = [...prev];
             const last = updated[updated.length - 1];
@@ -60,19 +63,20 @@ export function ChatView() {
           setPhase(p);
         },
         onDone: (p) => {
+          const finalContent = streamContentRef.current;
           setMessages(prev => {
             const updated = [...prev];
             const last = updated[updated.length - 1];
             if (last && last.role === 'assistant') {
               updated[updated.length - 1] = { ...last, isStreaming: false };
-              historyRef.current = [
-                ...historyRef.current,
-                { role: 'user', content: text },
-                { role: 'assistant', content: last.content },
-              ];
             }
             return updated;
           });
+          historyRef.current = [
+            ...historyRef.current,
+            { role: 'user', content: text },
+            { role: 'assistant', content: finalContent },
+          ];
           setPhase(p);
           setIsLoading(false);
         },
@@ -104,11 +108,6 @@ export function ChatView() {
   };
 
   const handleNewConversation = useCallback(() => {
-    setMessages([]);
-    setInput('');
-    historyRef.current = [];
-    // Note: phase does not reset — by design, it represents the deepest point reached
-    // A page refresh gives a truly fresh start
     window.location.reload();
   }, []);
 
