@@ -18,7 +18,7 @@ ollama pull qwen2.5:7b
 
 **2. Clone and start:**
 ```bash
-git clone https://github.com/YOUR_USERNAME/socratic-mirror.git
+git clone https://github.com/ysquan-ys/socratic-mirror.git
 cd socratic-mirror
 
 # Linux/Mac
