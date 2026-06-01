@@ -185,7 +185,7 @@ export function ChatView() {
                   msg.role === 'assistant'
                     ? `2px solid ${colors.aiBorderColor}`
                     : 'none',
-                color: colors.textColor,
+                color: msg.role === 'user' ? colors.userTextColor : colors.aiTextColor,
                 transition: 'background-color 2s ease, color 2s ease, border-color 2s ease',
                 whiteSpace: 'pre-wrap',
               }}
@@ -270,7 +270,7 @@ export function ChatView() {
             borderRadius: '12px',
             border: `1px solid ${colors.inputBorder}`,
             backgroundColor: colors.inputBg,
-            color: colors.textColor,
+            color: colors.inputTextColor,
             fontSize: '14px',
             outline: 'none',
             transition: 'all 2s ease',

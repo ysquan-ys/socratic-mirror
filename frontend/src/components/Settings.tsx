@@ -73,7 +73,7 @@ export function Settings({ isOpen, onClose }: SettingsProps) {
           style={{
             width: '100%', padding: '10px 14px', borderRadius: '8px',
             border: `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg,
-            color: colors.textColor, fontSize: '13px', marginBottom: '16px', outline: 'none',
+            color: colors.inputTextColor, fontSize: '13px', marginBottom: '16px', outline: 'none',
           }}
         />
 
@@ -86,7 +86,7 @@ export function Settings({ isOpen, onClose }: SettingsProps) {
           style={{
             width: '100%', padding: '10px 14px', borderRadius: '8px',
             border: `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg,
-            color: colors.textColor, fontSize: '13px', marginBottom: '24px', outline: 'none',
+            color: colors.inputTextColor, fontSize: '13px', marginBottom: '24px', outline: 'none',
           }}
         />
 
